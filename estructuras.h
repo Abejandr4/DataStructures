@@ -28,7 +28,7 @@ typedef struct DoubleNode {
 
 typedef struct IDNode {
     int id;
-    struct IdNode *next;
+    struct IDNode *next;
 } IDNode;
 
 typedef struct BSTNode {
@@ -39,7 +39,17 @@ typedef struct BSTNode {
 } BSTNode;
 
 
-
+BSTNode* CreateNodeBST(int data);
+int      addIDBST(BSTNode *node, int id);
+BSTNode* insertNodeBST(BSTNode *node, Record r, int *ok);
+BSTNode* LookUpBST(BSTNode *root, int target);
+BSTNode* LookUpBSTTrace(BSTNode *root, int target);
+void     inOrder(const BSTNode *root);
+void     preOrder(const BSTNode *root);
+void     postOrder(const BSTNode *root);
+int      heightBST(const BSTNode *root);
+BSTNode* buildBalancedBST(const Record *sorted, int n);
+void     freeBST(BSTNode *root);
 
 typedef enum{
     SORT_NONE = 0,

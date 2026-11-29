@@ -717,7 +717,7 @@ void inOrder(const BSTNode *root)
     }
 }
 
-// Function to perform pre-order traversal
+// preorder
 void preOrder(const BSTNode *root)
 {
     if (root != NULL)
@@ -728,14 +728,13 @@ void preOrder(const BSTNode *root)
     }
 }
 
-// Height: empty tree = -1, single node = 0
+// Altura
 int heightBST(const BSTNode *root){
     if (root == NULL) return -1;
     int l = heightBST(root->left), r = heightBST(root->right);
     return 1 + (l > r ? l : r);
 }
 
-// Balanced build from a sorted view: group equal values, middle group is the root
 static BSTNode* buildRecBST(const Record *s, const int *gs, const int *gl,
                             int lo, int hi, int *fail){
     if (lo > hi || *fail) return NULL;

@@ -289,7 +289,7 @@ int main(int argc, char** argv) {
                 int target;
                 printf("\nValor a buscar: ");
                 if (scanf("%d", &target) == 1) {
-                    BSTNode *f = LookUpBSTTrace(root, target, 1);
+                    BSTNode *f = LookUpBSTTrace(root, target);
                     if (f) {
                         printf("  IDs asociados (%d):", f->freq);
                         int shown = 0;
@@ -304,19 +304,29 @@ int main(int argc, char** argv) {
                 break;
              }
             case 10: {
-                printf("\n-- Comparacion de alturas --\n");
-                if (count == 0 || count > 10000) { printf("Usa un archivo pequeno/mediano (1..10000).\n"); break; }
-                
-                BSTNode *t1 = NULL, *t2 = NULL;
-                int ok = 1;
-                for (int i = 0; i < count && ok; i++) t1 = insertNodeBST(t1, master_array[i], &ok);
-                
-                Record *tmp = malloc((size_t)count * sizeof(Record));
-                if (!tmp) { freeBST(t1); break; }
-                double ms = 0.0;
-                run_sort_algorithm(master_array, tmp, count, SORT_NONE == 0 ? dec_or_default(master_array, count) : SORT_NONE, &ms);
-                break;
-            }
+    printf("\n-- Comparacion de alturas --\n");
+    if (count == 0 || count > 10000) { printf("Usa un archivo pequeno/mediano (1..10000).\n"); break; }
+
+    BSTNode *t1 = NULL, *t2 = NULL;
+    int ok = 1;
+    for (int i = 0; i < count && ok; i++) t1 = insertNodeBST(t1, master_array[i], &ok);
+
+    SortDecision dec = decide_sort_policy(master_array, count, 0, 0);
+    Record *tmp = (Record*)malloc((size_t)count * sizeof(Record));
+    double ms = 0.0;
+    if (!tmp || !ok) { printf("Error de memoria.\n"); freeBST(t1); free(tmp); break; }
+    if (dec.ran_sorting) run_sort_algorithm(master_array, tmp, count, dec.algorithm, &ms);
+    else memcpy(tmp, master_array, (size_t)count * sizeof(Record));
+
+    for (int i = 0; i < count && ok; i++) t2 = insertNodeBST(t2, tmp[i], &ok);
+
+    printf("Altura (orden de archivo):  %d\n", heightBST(t1));
+    printf("Altura (orden creciente):   %d  <- degenerado, parece lista\n", heightBST(t2));
+    printf("Costo de busqueda en el peor caso = altura + 1 visitas.\n");
+
+    freeBST(t1); freeBST(t2); free(tmp);
+    break;
+}
             case 0:
                 printf("Saliendo...\n");
                 break;
