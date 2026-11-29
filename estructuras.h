@@ -24,17 +24,21 @@ typedef struct DoubleNode {
     struct DoubleNode* prev;
 } DoubleNode;
 
-// Nodo para arbol binario
+// Nodos para arbol binario
+
+typedef struct IDNode {
+    int id;
+    struct IdNode *next;
+} IDNode;
+
 typedef struct BSTNode {
     int data;
     int freq;
+    IDNode *ids_head, *ids_tail;
     struct BSTNode * left, *right;
 } BSTNode;
 
-typedef struct IdNode {
-    int id;
-    struct IdNode *next;
-} IdNode;
+
 
 
 typedef enum{

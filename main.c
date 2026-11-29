@@ -76,6 +76,8 @@ int main(int argc, char** argv) {
         printf("6. Cola / Queue (enqueue, dequeue total, enqueue de nuevo)\n");
         printf("7. Lista Circular (vuelta completa + 1 paso)\n");
         printf("8. Lista Doble (recorrer y borrar nodo interior)\n");
+        printf("9. Arbol BST (indice de valores, busqueda, in-order)\n");
+        printf("10. Comparar alturas: BST por orden de archivo vs. por valor creciente\n");
         printf("0. Salir\n");
         printf("Selecciona: ");
 
