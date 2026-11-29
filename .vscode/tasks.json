@@ -11,6 +11,7 @@
                 "-g",
                 "main.c",
                 "estructuras.c",
+                "estructuras.h",
                 "-o",
                 "main.exe"
             ],
