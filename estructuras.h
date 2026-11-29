@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 // Definición del registro principal
 typedef struct {
@@ -23,8 +24,65 @@ typedef struct DoubleNode {
     struct DoubleNode* prev;
 } DoubleNode;
 
+// Nodos para arbol binario
+
+typedef struct IDNode {
+    int id;
+    struct IdNode *next;
+} IDNode;
+
+typedef struct BSTNode {
+    int data;
+    int freq;
+    IDNode *ids_head, *ids_tail;
+    struct BSTNode * left, *right;
+} BSTNode;
+
+
+
+
+typedef enum{
+    SORT_NONE = 0,
+    SORT_INSERTION,
+    SORT_MERGE,
+    SORT_COUNTING,
+} SortAlgorithm;
+
+typedef enum {
+    SIZE_EMPTY = 0,
+    SIZE_SMALL,
+    SIZE_MEDIUM,
+    SIZE_LARGE,
+    SIZE_VERY_LARGE,
+}SizeClass;
+
+typedef struct{
+    SortAlgorithm algorithm;
+    SizeClass size_class;
+    int n;
+    int min_value;
+    int max_value;
+    long long value_range;
+    double out_of_order_ratio;
+    int ran_sorting;
+    const char*reason;
+}SortDecision;
 // prototipos
 Record* load_and_validate(const char* filename, int* out_count);
+int is_nondecreasing(const Record*arr, int n);
+double out_of_order_ratio(const Record* arr, int n);
+int verify_sorted_view(const Record* original, const Record* sorted, int n);
+
+SizeClass classify_size(int n);
+const char* size_class_label(SizeClass sc);
+const char* sort_algorithm_label(SortAlgorithm alg);
+SortDecision decide_sort_policy(const Record* arr, int n, int is_search_batch, int batch_size);
+
+void insertion_sort_records(Record* arr, int n);
+void merge_sort_records(Record* arr, int n);
+int counting_sort_records(Record* arr, int n, long long max_range);
+int run_sort_algorithm(const Record* src, Record* dst, int n, SortAlgorithm alg, double* elapsed_ms);
+
 Node* append_to_list(Node* head, Record record);
 void traverse_list(Node* head, int limit);
 Node* remove_from_list(Node* head, int target_id);
