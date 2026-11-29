@@ -259,7 +259,64 @@ int main(int argc, char** argv) {
                 printf("\nMemoria de la lista doble liberada.\n");
                 break;
             }
-
+            case 9: {
+                printf("\n-- Arbol Binario de Busqueda --\n");
+                if (count == 0) { printf("Arreglo vacio.\n"); break; }
+                BSTNode *root = NULL;
+                int ok = 1;
+                
+                if (count <= 10000) {
+                    for (int i = 0; i < count && ok; i++)
+                    root = bst_insert(root, master_array[i], &ok);
+                    printf("Construido insertando en orden de archivo.\n");
+                } else {                                    /* large/very large: balanced from sorted view */
+                    SortDecision dec = decide_sort_policy(master_array, count, 0, 0);
+                    Record *tmp = malloc((size_t)count * sizeof(Record));
+                    double ms = 0.0;
+                    if (!tmp) { printf("Sin memoria.\n"); break; }
+                    if (dec.ran_sorting) run_sort_algorithm(master_array, tmp, count, dec.algorithm, &ms);
+                    else memcpy(tmp, master_array, (size_t)count * sizeof(Record));
+                    root = bst_build_balanced(tmp, count);
+                    ok = (root != NULL);
+                    free(tmp);
+                    printf("Construido balanceado desde vista ordenada.\n");
+                }
+                if (!ok) { printf("Error de memoria.\n"); bst_free(root); break; }
+                printf("Altura del arbol: %d\n", bst_height(root));
+                printf("Claves distintas con frecuencia (in-order):\n");
+                if (count <= 50) bst_inorder(root);
+                else printf("  (omitido: demasiadas claves; usa un archivo pequeno)\n");
+                int target;
+                printf("\nValor a buscar: ");
+                if (scanf("%d", &target) == 1) {
+                    BSTNode *f = bst_lookup(root, target, 1);
+                    if (f) {
+                        printf("  IDs asociados (%d):", f->freq);
+                        int shown = 0;
+                        for (IDNode *p = f->ids_head; p && shown < 20; p = p->next, shown++)
+                        printf(" %d", p->id);
+                        if (f->freq > 20) printf(" ... (+%d)", f->freq - 20);
+                        printf("\n");
+                    } else printf("  NOT_FOUND\n");
+                }
+                bst_free(root);
+                printf("\nMemoria liberada.\n");
+                break;
+             }
+            case 10: {
+                printf("\n-- Comparacion de alturas --\n");
+                if (count == 0 || count > 10000) { printf("Usa un archivo pequeno/mediano (1..10000).\n"); break; }
+                
+                BSTNode *t1 = NULL, *t2 = NULL;
+                int ok = 1;
+                for (int i = 0; i < count && ok; i++) t1 = bst_insert(t1, master_array[i], &ok);
+                
+                Record *tmp = malloc((size_t)count * sizeof(Record));
+                if (!tmp) { bst_free(t1); break; }
+                double ms = 0.0;
+                run_sort_algorithm(master_array, tmp, count, SORT_NONE == 0 ? dec_or_default(master_array, count) : SORT_NONE, &ms);
+                break;
+            }
             case 0:
                 printf("Saliendo...\n");
                 break;

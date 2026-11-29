@@ -629,38 +629,74 @@ void free_double_list(DoubleNode* head) {
 // Binary search tree
 
 BSTNode* CreateNodeBST(int data){
-    BSTNode *temp = (BSTNode *)malloc(sizeof(BSTNode));
+    BSTNode *temp = (BSTNode *)calloc(1, sizeof(BSTNode));
+    if (temp == NULL) return NULL;
     temp->data = data;
-    temp->left = temp->right = NULL;
     return temp;
 }
 
-//Implement insertion, exact-value lookup, and in-order traversal.
+// Aumentar frecuencia 
+int addIDBST(BSTNode *node, int id){
+    IDNode *x = (IDNode *)malloc(sizeof(IDNode));
+    if (x == NULL) return 0;
+    x->id = id;
+    x->next = NULL;
+    if (node->ids_tail) node->ids_tail->next = x;
+    else node->ids_head = x;
+    node->ids_tail = x;
+    node->freq++;
+    return 1;
+}
+
+// Insertar 
+BSTNode *insertNodeBST(BSTNode *node, Record r, int *ok)
+{
+    *ok = 1;
+    BSTNode *root = node;
+    BSTNode **link = &root;
+
+    while (*link != NULL) {
+        if (r.value == (*link)->data) {
+            *ok = addIDBST(*link, r.original_id);
+            return root;
+        }
+        link = (r.value < (*link)->data) ? &(*link)->left : &(*link)->right;
+    }
+
+    BSTNode *n = CreateNodeBST(r.value);
+    if (n == NULL || !addIDBST(n, r.original_id)) {
+        freeBST(n);               /* safe on NULL, frees partial node */
+        *ok = 0;
+        return root;
+    }
+    *link = n;
+    return root;
+}
 
 BSTNode* LookUpBST(BSTNode* root, int target){
-    if (root == NULL || root->data==target){
+    if (root == NULL || root->data == target){
         return root;
     }
     if (root->data < target)
         return LookUpBST(root->right, target);
     return LookUpBST(root->left, target);
-
 }
 
-// Funcion insertar nodo
-BSTNode *insertNodeBST(BSTNode *node, int value)
-{
-    if (node == NULL)
-        return CreateNodeBST(value);
-    if (value < node->data)
-        node->left = insertNodeBST(node->left, value);
-    else if (value > node->data)
-        node->right = insertNodeBST(node->right, value);
-    return node;
+// Para los trazados 
+BSTNode* LookUpBSTTrace(BSTNode *root, int target){
+    BSTNode *cur = root;
+    printf("  Claves visitadas:");
+    while (cur != NULL) {
+        printf(" %d", cur->data);
+        if (cur->data == target) break;
+        cur = (target < cur->data) ? cur->left : cur->right;
+    }
+    printf("%s\n", cur ? "  -> ENCONTRADO" : "  -> NOT_FOUND");
+    return cur;
 }
 
-// Funcion post-order 
-void postOrder(BSTNode *root)
+// Funcion post-order
+void postOrder(const BSTNode *root)
 {
     if (root != NULL)
     {
@@ -670,19 +706,19 @@ void postOrder(BSTNode *root)
     }
 }
 
-// Funcion in-order
-void inOrder(BSTNode *root)
+// Funcion in-order: value and frequency, increasing order
+void inOrder(const BSTNode *root)
 {
     if (root != NULL)
     {
         inOrder(root->left);
-        printf(" %d ", root->data);
+        printf("  valor=%d  frecuencia=%d\n", root->data, root->freq);
         inOrder(root->right);
     }
 }
 
 // Function to perform pre-order traversal
-void preOrder(BSTNode *root)
+void preOrder(const BSTNode *root)
 {
     if (root != NULL)
     {
@@ -690,4 +726,54 @@ void preOrder(BSTNode *root)
         preOrder(root->left);
         preOrder(root->right);
     }
+}
+
+// Height: empty tree = -1, single node = 0
+int heightBST(const BSTNode *root){
+    if (root == NULL) return -1;
+    int l = heightBST(root->left), r = heightBST(root->right);
+    return 1 + (l > r ? l : r);
+}
+
+// Balanced build from a sorted view: group equal values, middle group is the root
+static BSTNode* buildRecBST(const Record *s, const int *gs, const int *gl,
+                            int lo, int hi, int *fail){
+    if (lo > hi || *fail) return NULL;
+    int mid = lo + (hi - lo) / 2;
+    BSTNode *n = CreateNodeBST(s[gs[mid]].value);
+    if (n == NULL) { *fail = 1; return NULL; }
+    for (int k = 0; k < gl[mid]; k++) {
+        if (!addIDBST(n, s[gs[mid] + k].original_id)) { *fail = 1; break; }
+    }
+    n->left  = buildRecBST(s, gs, gl, lo, mid - 1, fail);
+    n->right = buildRecBST(s, gs, gl, mid + 1, hi, fail);
+    return n;
+}
+
+BSTNode* buildBalancedBST(const Record *sorted, int n){
+    if (sorted == NULL || n <= 0) return NULL;
+    int *gs = (int *)malloc((size_t)n * sizeof(int));
+    int *gl = (int *)malloc((size_t)n * sizeof(int));
+    if (!gs || !gl) { free(gs); free(gl); return NULL; }
+
+    int g = 0;
+    for (int i = 0; i < n; i++) {
+        if (i == 0 || sorted[i].value != sorted[i-1].value) { gs[g] = i; gl[g] = 1; g++; }
+        else gl[g-1]++;
+    }
+
+    int fail = 0;
+    BSTNode *root = buildRecBST(sorted, gs, gl, 0, g - 1, &fail);
+    free(gs); free(gl);
+    if (fail) { freeBST(root); return NULL; }
+    return root;
+}
+
+void freeBST(BSTNode *root){
+    if (root == NULL) return;
+    freeBST(root->left);
+    freeBST(root->right);
+    IDNode *p = root->ids_head;
+    while (p != NULL) { IDNode *nx = p->next; free(p); p = nx; }
+    free(root);
 }
