@@ -1,163 +1,273 @@
 #include "estructuras.h"
 
-int main() {
+static void print_records_preview(const Record* arr, int n, int max_show) {
+    if (!arr || n <= 0) {
+        printf("[Sin registros]\n");
+        return;
+    }
+    int limit = n < max_show ? n : max_show;
+    for (int i = 0; i < limit; i++) {
+        printf("  idx=%d | ID: %d | Valor: %d\n", i, arr[i].original_id, arr[i].value);
+    }
+    if (n > limit) {
+        printf("  ... (%d registros mas; total=%d)\n", n - limit, n);
+    }
+}
+
+static void print_policy_summary(const char* title, const SortDecision* dec, double elapsed_ms, int verified) {
+    printf("\n--- %s ---\n", title);
+    printf("  N = %d | Clase: %s\n", dec->n, size_class_label(dec->size_class));
+    if (dec->n > 0) {
+        printf("  Min=%d, Max=%d, Rango=%lld | Desorden adyacente=%.4f\n",
+               dec->min_value, dec->max_value, dec->value_range, dec->out_of_order_ratio);
+    }
+    printf("  Se ejecuto ordenamiento?: %s\n", dec->ran_sorting ? "SI" : "NO");
+    printf("  Algoritmo elegido: %s\n", sort_algorithm_label(dec->algorithm));
+    if (dec->ran_sorting) {
+        printf("  Tiempo: %.4f ms | Verificacion: %s\n",
+               elapsed_ms, verified ? "OK (no decreciente + pares exactos)" : "FALLO");
+    }
+    printf("  Motivo: %s\n", dec->reason);
+}
+
+static int binary_search_sorted(const Record* sorted, int n, int target) {
+    if (!sorted || n <= 0) return -1;
+    int lo = 0, hi = n - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (sorted[mid].value == target) return mid;
+        if (sorted[mid].value < target) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return -1;
+}
+
+static int linear_search_unsorted(const Record* arr, int n, int target) {
+    if (!arr || n <= 0) return -1;
+    for (int i = 0; i < n; i++) {
+        if (arr[i].value == target) return i;
+    }
+    return -1;
+}
+
+int main(int argc, char** argv) {
+    const char* filename = (argc > 1) ? argv[1] : "readings.txt";
     int count = 0;
-    Record* master_array = load_and_validate("readings.txt", &count);
-    
-    if (master_array == NULL) {
+    Record* master_array = load_and_validate(filename, &count);
+
+    if (master_array == NULL && count > 0) {
         printf("Fallo al inicializar los datos.\n");
         return 1;
     }
 
+    Record* ranked_view = NULL;
+    int ranked_ready = 0;
+
+    printf("Archivo: %s | Registros cargados: %d\n", filename, count);
+
     int opcion = -1;
     while (opcion != 0) {
-        printf("\nPROYECTO ESTRUCTURAS\n");
-        printf("1. Arreglo Dinamico (preview)\n");
-        printf("2. Lista Ligada Simple (crear, mostrar y borrar por ID)\n");
-        printf("3. Pila / Stack (push, peek, pop x2)\n");
-        printf("4. Cola / Queue (enqueue, dequeue total, enqueue de nuevo)\n");
-        
-        printf("5. Lista Circular (vuelta completa + 1 paso)\n");
-        printf("6. Lista Doble (recorrer y borrar nodo interior)\n");
+        printf("\n=== MENU PRINCIPAL ===\n");
+        printf("1. Mostrar lecturas en orden de llegada\n");
+        printf("2. Mostrar lecturas ordenadas por valor creciente\n");
+        printf("3. Preparar vista ordenada para un lote de busquedas\n");
+        printf("4. Lista Ligada Simple (crear, mostrar y borrar por ID)\n");
+        printf("5. Pila / Stack (push, peek, pop x2)\n");
+        printf("6. Cola / Queue (enqueue, dequeue total, enqueue de nuevo)\n");
+        printf("7. Lista Circular (vuelta completa + 1 paso)\n");
+        printf("8. Lista Doble (recorrer y borrar nodo interior)\n");
         printf("0. Salir\n");
         printf("Selecciona: ");
-        
+
         if (scanf("%d", &opcion) != 1) {
             printf("Entrada invalida.\n");
-            while(getchar() != '\n'); 
+            while (getchar() != '\n') {}
             continue;
         }
 
         switch (opcion) {
-            case 1:
-                printf("\nPreview del Arreglo Original:\n");
-                int limit = count < 5 ? count : 5;
-                for (int i = 0; i < limit; i++) {
-                    printf("ID: %d | Valor: %d\n", master_array[i].original_id, master_array[i].value);
+            case 1: {
+                printf("\n[Solicitud 1] Lecturas en orden de llegada:\n");
+                print_records_preview(master_array, count, 10);
+                int nondec = is_nondecreasing(master_array, count);
+                printf("  Original ya en orden no decreciente?: %s\n", nondec ? "SI" : "NO");
+                SortDecision dec = decide_sort_policy(master_array, count, 0, 0);
+                dec.ran_sorting = 0;
+                dec.algorithm = SORT_NONE;
+                dec.reason = "Solicitud 1: muestra la secuencia original sin ordenar.";
+                print_policy_summary("Solicitud 1", &dec, 0.0, 1);
+                break;
+            }
+
+            case 2: {
+                SortDecision dec = decide_sort_policy(master_array, count, 0, 0);
+                double ms = 0.0;
+                int ok = 1;
+                ranked_ready = 0;
+
+                if (count > 0) {
+                    free(ranked_view);
+                    ranked_view = (Record*)malloc((size_t)count * sizeof(Record));
+                    if (ranked_view != NULL) {
+                        if (dec.ran_sorting) {
+                            run_sort_algorithm(master_array, ranked_view, count, dec.algorithm, &ms);
+                        } else {
+                            memcpy(ranked_view, master_array, (size_t)count * sizeof(Record));
+                        }
+                        ranked_ready = 1;
+                        ok = verify_sorted_view(master_array, ranked_view, count);
+                        printf("\n[Solicitud 2] Vista ordenada por valor creciente:\n");
+                        print_records_preview(ranked_view, count, 10);
+                    } else {
+                        ok = 0;
+                        printf("\n[Solicitud 2] No se pudo asignar memoria.\n");
+                    }
+                } else {
+                    printf("\n[Solicitud 2] Arreglo vacio (N = 0).\n");
+                }
+                print_policy_summary("Solicitud 2", &dec, ms, ok);
+                break;
+            }
+
+            case 3: {
+                int batch_size = 0;
+                printf("Cantidad de busquedas en el lote: ");
+                if (scanf("%d", &batch_size) != 1) batch_size = 1;
+
+                SortDecision dec = decide_sort_policy(master_array, count, 1, batch_size);
+                double ms = 0.0;
+                int ok = 1;
+                ranked_ready = 0;
+
+                if (count > 0) {
+                    free(ranked_view);
+                    ranked_view = (Record*)malloc((size_t)count * sizeof(Record));
+                    if (ranked_view != NULL) {
+                        if (dec.ran_sorting) {
+                            run_sort_algorithm(master_array, ranked_view, count, dec.algorithm, &ms);
+                        } else {
+                            memcpy(ranked_view, master_array, (size_t)count * sizeof(Record));
+                        }
+                        ranked_ready = 1;
+                        ok = verify_sorted_view(master_array, ranked_view, count);
+                    } else {
+                        ok = 0;
+                    }
+                }
+
+                print_policy_summary("Solicitud 3", &dec, ms, ok);
+
+                if (count > 0 && ranked_ready) {
+                    int target = master_array[0].value;
+                    int pos = dec.ran_sorting ? binary_search_sorted(ranked_view, count, target)
+                                              : linear_search_unsorted(master_array, count, target);
+                    printf("  Prueba de busqueda para valor %d -> indice %d\n", target, pos);
                 }
                 break;
-                
-            case 2: {
+            }
+
+            case 4: {
                 printf("\n-- Operando sobre Lista Ligada Simple --\n");
                 Node* head = NULL;
-                
                 for (int i = 0; i < count; i++) {
                     head = append_to_list(head, master_array[i]);
                 }
-                
                 printf("Lista creada. Mostrando primeros 5 elementos:\n");
                 traverse_list(head, 5);
-                
+
                 int target;
                 printf("\nIngresa el ID que deseas eliminar de esta lista temporal: ");
-                scanf("%d", &target);
-                
-                head = remove_from_list(head, target);
-                
-                printf("\nMostrando lista despues de eliminacion:\n");
-                traverse_list(head, 5);
-                
+                if (scanf("%d", &target) == 1) {
+                    head = remove_from_list(head, target);
+                    printf("\nMostrando lista despues de eliminacion:\n");
+                    traverse_list(head, 5);
+                }
                 free_list(head);
                 printf("\nMemoria de la lista temporal liberada.\n");
                 break;
             }
-            
-            case 3: {
+
+            case 5: {
                 printf("\n-- Operando sobre Pila Ligada (Stack) --\n");
                 Node* top = NULL;
-                
-                // Push records in arrival order
                 for (int i = 0; i < count; i++) {
                     top = push_stack(top, master_array[i]);
                 }
-                
-                // Peek at the top
                 peek_stack(top);
-                
-                // Pop twice when possible
                 top = pop_stack(top);
                 top = pop_stack(top);
-                
-                free_list(top); // Usamos free_list porque los nodos son de la misma estructura
+                free_list(top);
                 printf("\nMemoria de la pila temporal liberada.\n");
                 break;
             }
-            case 4: {
+
+            case 6: {
                 printf("\n-- Operando sobre Cola Ligada (Queue) --\n");
                 Node* front = NULL;
                 Node* rear = NULL;
-                
-                // Enqueue records in arrival order
                 for (int i = 0; i < count; i++) {
                     rear = enqueue(rear, &front, master_array[i]);
                 }
-                
-                // Dequeue until empty
                 printf("Vaciando la cola:\n");
                 while (front != NULL) {
                     dequeue(&front);
                 }
-                rear = NULL; // Aseguramos que rear también sea NULL si la cola está vacía
-                
-                // Enqueue a record again (metemos el primer registro solo por cumplir la instrucción)
+                rear = NULL;
                 printf("\nEncolando un registro nuevamente:\n");
                 if (count > 0) {
                     rear = enqueue(rear, &front, master_array[0]);
                     printf("Encolado ID: %d\n", front->data.original_id);
                 }
-                
                 free_list(front);
                 printf("\nMemoria de la cola temporal liberada.\n");
                 break;
             }
-            
-            case 5: {
+
+            case 7: {
                 printf("\n-- Operando sobre Lista Circular --\n");
                 Node* head_circ = NULL;
                 for (int i = 0; i < count; i++) {
                     head_circ = append_to_circular(head_circ, master_array[i]);
                 }
-                
                 traverse_circular_special(head_circ);
-                
                 free_circular(head_circ);
                 printf("\nMemoria de la lista circular liberada.\n");
                 break;
             }
-            case 6: {
+
+            case 8: {
                 printf("\n-- Operando sobre Lista Doblemente Ligada --\n");
                 DoubleNode* head_double = NULL;
                 for (int i = 0; i < count; i++) {
                     head_double = append_to_double(head_double, master_array[i]);
                 }
-                
                 printf("Recorrido hacia ADELANTE (limitado a 5):\n");
                 traverse_double_forward(head_double, 5);
-                
                 printf("\nRecorrido hacia ATRAS (limitado a 5):\n");
                 traverse_double_backward(head_double, 5);
-                
+
                 int target;
                 printf("\nIngresa el ID de un nodo INTERIOR que desees eliminar: ");
-                scanf("%d", &target);
-                
-                head_double = remove_interior_double(head_double, target);
-                
-                printf("\nLista despues de la operacion (hacia adelante):\n");
-                traverse_double_forward(head_double, 5);
-                
+                if (scanf("%d", &target) == 1) {
+                    head_double = remove_interior_double(head_double, target);
+                    printf("\nLista despues de la operacion (hacia adelante):\n");
+                    traverse_double_forward(head_double, 5);
+                }
                 free_double_list(head_double);
                 printf("\nMemoria de la lista doble liberada.\n");
                 break;
             }
+
             case 0:
                 printf("Saliendo...\n");
                 break;
+
             default:
                 printf("Opcion invalida\n");
         }
     }
 
+    free(ranked_view);
     free(master_array);
     return 0;
 }
