@@ -267,7 +267,7 @@ int main(int argc, char** argv) {
                 
                 if (count <= 10000) {
                     for (int i = 0; i < count && ok; i++)
-                    root = bst_insert(root, master_array[i], &ok);
+                    root = insertNodeBST(root, master_array[i], &ok);
                     printf("Construido insertando en orden de archivo.\n");
                 } else {                                    /* large/very large: balanced from sorted view */
                     SortDecision dec = decide_sort_policy(master_array, count, 0, 0);
@@ -276,20 +276,20 @@ int main(int argc, char** argv) {
                     if (!tmp) { printf("Sin memoria.\n"); break; }
                     if (dec.ran_sorting) run_sort_algorithm(master_array, tmp, count, dec.algorithm, &ms);
                     else memcpy(tmp, master_array, (size_t)count * sizeof(Record));
-                    root = bst_build_balanced(tmp, count);
+                    root = buildBalancedBST(tmp, count);
                     ok = (root != NULL);
                     free(tmp);
                     printf("Construido balanceado desde vista ordenada.\n");
                 }
-                if (!ok) { printf("Error de memoria.\n"); bst_free(root); break; }
-                printf("Altura del arbol: %d\n", bst_height(root));
+                if (!ok) { printf("Error de memoria.\n"); freeBST(root); break; }
+                printf("Altura del arbol: %d\n", heightBST(root));
                 printf("Claves distintas con frecuencia (in-order):\n");
-                if (count <= 50) bst_inorder(root);
+                if (count <= 50) inOrder(root);
                 else printf("  (omitido: demasiadas claves; usa un archivo pequeno)\n");
                 int target;
                 printf("\nValor a buscar: ");
                 if (scanf("%d", &target) == 1) {
-                    BSTNode *f = bst_lookup(root, target, 1);
+                    BSTNode *f = LookUpBSTTrace(root, target, 1);
                     if (f) {
                         printf("  IDs asociados (%d):", f->freq);
                         int shown = 0;
@@ -299,7 +299,7 @@ int main(int argc, char** argv) {
                         printf("\n");
                     } else printf("  NOT_FOUND\n");
                 }
-                bst_free(root);
+                freeBST(root);
                 printf("\nMemoria liberada.\n");
                 break;
              }
@@ -309,10 +309,10 @@ int main(int argc, char** argv) {
                 
                 BSTNode *t1 = NULL, *t2 = NULL;
                 int ok = 1;
-                for (int i = 0; i < count && ok; i++) t1 = bst_insert(t1, master_array[i], &ok);
+                for (int i = 0; i < count && ok; i++) t1 = insertNodeBST(t1, master_array[i], &ok);
                 
                 Record *tmp = malloc((size_t)count * sizeof(Record));
-                if (!tmp) { bst_free(t1); break; }
+                if (!tmp) { freeBST(t1); break; }
                 double ms = 0.0;
                 run_sort_algorithm(master_array, tmp, count, SORT_NONE == 0 ? dec_or_default(master_array, count) : SORT_NONE, &ms);
                 break;
