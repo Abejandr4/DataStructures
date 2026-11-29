@@ -24,6 +24,19 @@ typedef struct DoubleNode {
     struct DoubleNode* prev;
 } DoubleNode;
 
+// Nodo para arbol binario
+typedef struct BSTNode {
+    int data;
+    int freq;
+    struct BSTNode * left, *right;
+} BSTNode;
+
+typedef struct IdNode {
+    int id;
+    struct IdNode *next;
+} IdNode;
+
+
 typedef enum{
     SORT_NONE = 0,
     SORT_INSERTION,

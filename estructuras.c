@@ -625,3 +625,69 @@ void free_double_list(DoubleNode* head) {
         free(temp);
     }
 }
+
+// Binary search tree
+
+BSTNode* CreateNodeBST(int data){
+    BSTNode *temp = (BSTNode *)malloc(sizeof(BSTNode));
+    temp->data = data;
+    temp->left = temp->right = NULL;
+    return temp;
+}
+
+//Implement insertion, exact-value lookup, and in-order traversal.
+
+BSTNode* LookUpBST(BSTNode* root, int target){
+    if (root == NULL || root->data==target){
+        return root;
+    }
+    if (root->data < target)
+        return LookUpBST(root->right, target);
+    return LookUpBST(root->left, target);
+
+}
+
+// Funcion insertar nodo
+BSTNode *insertNodeBST(BSTNode *node, int value)
+{
+    if (node == NULL)
+        return CreateNodeBST(value);
+    if (value < node->data)
+        node->left = insertNodeBST(node->left, value);
+    else if (value > node->data)
+        node->right = insertNodeBST(node->right, value);
+    return node;
+}
+
+// Funcion post-order 
+void postOrder(BSTNode *root)
+{
+    if (root != NULL)
+    {
+        postOrder(root->left);
+        postOrder(root->right);
+        printf(" %d ", root->data);
+    }
+}
+
+// Funcion in-order
+void inOrder(BSTNode *root)
+{
+    if (root != NULL)
+    {
+        inOrder(root->left);
+        printf(" %d ", root->data);
+        inOrder(root->right);
+    }
+}
+
+// Function to perform pre-order traversal
+void preOrder(BSTNode *root)
+{
+    if (root != NULL)
+    {
+        printf(" %d ", root->data);
+        preOrder(root->left);
+        preOrder(root->right);
+    }
+}
