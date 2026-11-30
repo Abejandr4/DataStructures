@@ -731,8 +731,35 @@ void preOrder(const BSTNode *root)
 // Altura
 int heightBST(const BSTNode *root){
     if (root == NULL) return -1;
-    int l = heightBST(root->left), r = heightBST(root->right);
-    return 1 + (l > r ? l : r);
+    // BFS como queue
+    size_t cap = 1024, head = 0, tail = 0;
+    const BSTNode **q = (const BSTNode **)malloc(cap * sizeof(*q));
+    if (!q) return -1;
+    q[tail++] = root;
+    int h = -1;
+    while (head < tail) {
+        size_t level = tail - head;
+        h++;
+        for (size_t i = 0; i < level; i++) {
+            const BSTNode *n = q[head++];
+            if (tail + 2 > cap) {
+                if (head > 0) {                       /* compactar */
+                    memmove(q, q + head, (tail - head) * sizeof(*q));
+                    tail -= head; head = 0;
+                }
+                if (tail + 2 > cap) {
+                    cap *= 2;
+                    const BSTNode **tmp = (const BSTNode **)realloc(q, cap * sizeof(*q));
+                    if (!tmp) { free(q); return -1; }
+                    q = tmp;
+                }
+            }
+            if (n->left)  q[tail++] = n->left;
+            if (n->right) q[tail++] = n->right;
+        }
+    }
+    free(q);
+    return h;
 }
 
 static BSTNode* buildRecBST(const Record *s, const int *gs, const int *gl,
@@ -769,12 +796,21 @@ BSTNode* buildBalancedBST(const Record *sorted, int n){
 }
 
 void freeBST(BSTNode *root){
-    if (root == NULL) return;
-    freeBST(root->left);
-    freeBST(root->right);
-    IDNode *p = root->ids_head;
-    while (p != NULL) { IDNode *nx = p->next; free(p); p = nx; }
-    free(root);
+    /* Liberacion iterativa sin memoria extra: rota el hijo izquierdo hacia arriba */
+    while (root != NULL) {
+        if (root->left != NULL) {
+            BSTNode *l = root->left;
+            root->left = l->right;
+            l->right = root;
+            root = l;
+        } else {
+            BSTNode *r = root->right;
+            IDNode *p = root->ids_head;
+            while (p != NULL) { IDNode *nx = p->next; free(p); p = nx; }
+            free(root);
+            root = r;
+        }
+    }
 }
 
 //graph
@@ -915,6 +951,7 @@ int bfsGraph(const Graph *g, int source, int *pred, int *dist, int verbose) {
 }
 
 int reconstructPath(const int *pred, int source, int target, int *path_out) {
+    if (!pred || !path_out || source < 0 || target < 0) return 0;
     if (target == source) { path_out[0] = source; return 1; }
     if (pred[target] == -1) return 0;
     int len = 0;

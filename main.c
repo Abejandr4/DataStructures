@@ -78,6 +78,8 @@ int main(int argc, char** argv) {
         printf("8. Lista Doble (recorrer y borrar nodo interior)\n");
         printf("9. Arbol BST (indice de valores, busqueda, in-order)\n");
         printf("10. Comparar alturas: BST por orden de archivo vs. por valor creciente\n");
+        printf("11. Grafo (listas de adyacencia, BFS, DFS)\n");
+        printf("12. Reporte de grafo (conteos, fuente 0)\n");
         printf("0. Salir\n");
         printf("Selecciona: ");
 
@@ -304,33 +306,34 @@ int main(int argc, char** argv) {
                 break;
              }
             case 10: {
-    printf("\n-- Comparacion de alturas --\n");
-    if (count == 0 || count > 10000) { printf("Usa un archivo pequeno/mediano (1..10000).\n"); break; }
-
-    BSTNode *t1 = NULL, *t2 = NULL;
-    int ok = 1;
-    for (int i = 0; i < count && ok; i++) t1 = insertNodeBST(t1, master_array[i], &ok);
-
-    SortDecision dec = decide_sort_policy(master_array, count, 0, 0);
-    Record *tmp = (Record*)malloc((size_t)count * sizeof(Record));
-    double ms = 0.0;
-    if (!tmp || !ok) { printf("Error de memoria.\n"); freeBST(t1); free(tmp); break; }
-    if (dec.ran_sorting) run_sort_algorithm(master_array, tmp, count, dec.algorithm, &ms);
-    else memcpy(tmp, master_array, (size_t)count * sizeof(Record));
-
-    for (int i = 0; i < count && ok; i++) t2 = insertNodeBST(t2, tmp[i], &ok);
-
-    printf("Altura (orden de archivo):  %d\n", heightBST(t1));
-    printf("Altura (orden creciente):   %d  <- degenerado, parece lista\n", heightBST(t2));
-    printf("Costo de busqueda en el peor caso = altura + 1 visitas.\n");
-
-    freeBST(t1); freeBST(t2); free(tmp);
-    break;
-}
+                printf("\n-- Comparacion de alturas --\n");
+                if (count == 0 || count > 10000) {
+                    printf("Usa un archivo pequeno/mediano (1..10000).\n"); break; }
+                    BSTNode *t1 = NULL, *t2 = NULL;
+                    int ok = 1;
+                    for (int i = 0; i < count && ok; i++) t1 = insertNodeBST(t1, master_array[i], &ok);
+                    SortDecision dec = decide_sort_policy(master_array, count, 0, 0);
+                    Record *tmp = (Record*)malloc((size_t)count * sizeof(Record));
+                    double ms = 0.0;
+                    if (!tmp || !ok) { printf("Error de memoria.\n"); freeBST(t1); free(tmp); break; }
+                    if (dec.ran_sorting) run_sort_algorithm(master_array, tmp, count, dec.algorithm, &ms);
+                    else memcpy(tmp, master_array, (size_t)count * sizeof(Record));
+                    for (int i = 0; i < count && ok; i++) t2 = insertNodeBST(t2, tmp[i], &ok);
+                    printf("Altura (orden de archivo):  %d\n", heightBST(t1));
+                    printf("Altura (orden creciente):   %d  <- degenerado, parece lista\n", heightBST(t2));
+                    printf("Costo de busqueda en el peor caso = altura + 1 visitas.\n");
+                    freeBST(t1); freeBST(t2); free(tmp);
+                    break;
+            }
+            case 11:
+            graphMenuOption(master_array, count);
+            break;
+            case 12:
+            graphBenchmarkReport(master_array, count);
+            break;
             case 0:
                 printf("Saliendo...\n");
                 break;
-
             default:
                 printf("Opcion invalida\n");
         }
