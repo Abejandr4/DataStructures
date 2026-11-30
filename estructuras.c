@@ -731,7 +731,7 @@ void preOrder(const BSTNode *root)
 // Altura
 int heightBST(const BSTNode *root){
     if (root == NULL) return -1;
-    // BFS como queue
+    // BFS como queue 
     size_t cap = 1024, head = 0, tail = 0;
     const BSTNode **q = (const BSTNode **)malloc(cap * sizeof(*q));
     if (!q) return -1;
