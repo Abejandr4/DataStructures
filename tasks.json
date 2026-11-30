@@ -1,0 +1,36 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "cppbuild",
+            "label": "build project",
+            "command": "C:\\msys64\\ucrt64\\bin\\gcc.exe",
+            "args": [
+                "-g", "-std=c11", "-Wall", "-Wextra", "-pedantic",
+                "${workspaceFolder}\\main.c",
+                "${workspaceFolder}\\estructuras.c",
+                "${workspaceFolder}\\busqueda.c",
+                "${workspaceFolder}\\busqueda_menu.c",
+                "-o", "${workspaceFolder}\\main.exe"
+            ],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"],
+            "group": { "kind": "build", "isDefault": true }
+        },
+        {
+            "type": "cppbuild",
+            "label": "build bench",
+            "command": "C:\\msys64\\ucrt64\\bin\\gcc.exe",
+            "args": [
+                "-O2", "-std=c11", "-Wall", "-Wextra", "-pedantic",
+                "${workspaceFolder}\\bench_busqueda.c",
+                "${workspaceFolder}\\estructuras.c",
+                "${workspaceFolder}\\busqueda.c",
+                "-o", "${workspaceFolder}\\bench.exe"
+            ],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"],
+            "group": "build"
+        }
+    ]
+}
