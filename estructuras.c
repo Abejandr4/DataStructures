@@ -824,6 +824,15 @@ void freeBST(BSTNode *root){
     }
 }
 
+// Dibuja el arbol de lado: raiz a la izquierda, hijo derecho arriba, izquierdo abajo
+void printTreeBST(const BSTNode *root, int depth) {
+    if (root == NULL) return;
+    printTreeBST(root->right, depth + 1);
+    printf("%*s%d (x%d)\n", depth * 6, "", root->data, root->freq);
+    printTreeBST(root->left, depth + 1);
+}
+
+
 //graph
 
 Graph* createGraph(const Record *records, int n) {

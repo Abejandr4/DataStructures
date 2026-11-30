@@ -262,32 +262,65 @@ int main(int argc, char** argv) {
                 break;
             }
             case 9: {
-                printf("\n-- Arbol Binario de Busqueda --\n");
-                if (count == 0) { printf("Arreglo vacio.\n"); break; }
-                BSTNode *root = NULL;
-                int ok = 1;
-                
-                if (count <= 10000) {
-                    for (int i = 0; i < count && ok; i++)
-                    root = insertNodeBST(root, master_array[i], &ok);
-                    printf("Construido insertando en orden de archivo.\n");
-                } else {                                    /* large/very large: balanced from sorted view */
-                    SortDecision dec = decide_sort_policy(master_array, count, 0, 0);
-                    Record *tmp = malloc((size_t)count * sizeof(Record));
-                    double ms = 0.0;
-                    if (!tmp) { printf("Sin memoria.\n"); break; }
-                    if (dec.ran_sorting) run_sort_algorithm(master_array, tmp, count, dec.algorithm, &ms);
-                    else memcpy(tmp, master_array, (size_t)count * sizeof(Record));
-                    root = buildBalancedBST(tmp, count);
-                    ok = (root != NULL);
-                    free(tmp);
-                    printf("Construido balanceado desde vista ordenada.\n");
-                }
-                if (!ok) { printf("Error de memoria.\n"); freeBST(root); break; }
-                printf("Altura del arbol: %d\n", heightBST(root));
-                printf("Claves distintas con frecuencia (in-order):\n");
-                if (count <= 50) inOrder(root);
-                else printf("  (omitido: demasiadas claves; usa un archivo pequeno)\n");
+                    printf("\n-- Arbol Binario de Busqueda --\n");
+                    if (count == 0) { printf("Arreglo vacio.\n"); break; }
+                    BSTNode *root = NULL;
+                    int ok = 1;
+
+                    if (count <= 10000) {                       /* pequeno/mediano: insertar en orden de archivo */
+                        for (int i = 0; i < count && ok; i++)
+                            root = insertNodeBST(root, master_array[i], &ok);
+                        printf("Construido insertando en orden de archivo.\n");
+                    } else {                                    /* grande/muy grande: balanceado desde vista ordenada */
+                        SortDecision dec = decide_sort_policy(master_array, count, 0, 0);
+                        Record *tmp = (Record*)malloc((size_t)count * sizeof(Record));
+                        double ms = 0.0;
+                        if (!tmp) { printf("Sin memoria.\n"); break; }
+                        if (dec.ran_sorting) {
+                            if (!run_sort_algorithm(master_array, tmp, count, dec.algorithm, &ms)) {
+                                printf("Fallo el ordenamiento.\n");
+                                free(tmp);
+                                break;
+                            }
+                        } else {
+                            memcpy(tmp, master_array, (size_t)count * sizeof(Record));
+                            if (!is_nondecreasing(tmp, count)) {
+                                if (!run_sort_algorithm(master_array, tmp, count, SORT_MERGE, &ms)) {
+                                    printf("Fallo el ordenamiento.\n");
+                                    free(tmp);
+                                    break;
+                                }
+                            }
+                        }
+                        root = buildBalancedBST(tmp, count);
+                        ok = (root != NULL);
+                        free(tmp);
+                        printf("Construido balanceado desde vista ordenada.\n");
+                    }
+                    if (!ok) { printf("Error de memoria.\n"); freeBST(root); break; }
+
+                    printf("Altura del arbol: %d\n", heightBST(root));
+
+                    if (count <= 50) {
+                        printf("\nClaves distintas con frecuencia (in-order):\n");
+                        inOrder(root);
+
+                        printf("\nPre-order:");
+                        preOrder(root);
+                        printf("\n");
+
+                        printf("Post-order:");
+                        postOrder(root);
+                        printf("\n");
+
+                        printf("\nArbol (girado 90 grados: derecha arriba, izquierda abajo):\n");
+                        printTreeBST(root, 0);
+                    } else {
+                        printf("\nVista previa in-order (primeras 20 claves distintas):\n");
+                        int left = 20;
+                        inOrderLimited(root, &left);
+                    }
+
                 int target;
                 printf("\nValor a buscar: ");
                 if (scanf("%d", &target) == 1) {
@@ -296,15 +329,20 @@ int main(int argc, char** argv) {
                         printf("  IDs asociados (%d):", f->freq);
                         int shown = 0;
                         for (IDNode *p = f->ids_head; p && shown < 20; p = p->next, shown++)
-                        printf(" %d", p->id);
+                            printf(" %d", p->id);
                         if (f->freq > 20) printf(" ... (+%d)", f->freq - 20);
                         printf("\n");
-                    } else printf("  NOT_FOUND\n");
+                    } else {
+                        printf("  NOT_FOUND\n");
+                    }
+                } else {
+                    while (getchar() != '\n') {}
+                    printf("Entrada invalida.\n");
                 }
                 freeBST(root);
-                printf("\nMemoria liberada.\n");
+                printf("\nMemoria del BST liberada.\n");
                 break;
-             }
+            }
             case 10: {
                 printf("\n-- Comparacion de alturas --\n");
                 if (count == 0 || count > 10000) {
@@ -322,6 +360,9 @@ int main(int argc, char** argv) {
                     printf("Altura (orden de archivo):  %d\n", heightBST(t1));
                     printf("Altura (orden creciente):   %d  <- degenerado, parece lista\n", heightBST(t2));
                     printf("Costo de busqueda en el peor caso = altura + 1 visitas.\n");
+                    BSTNode *t3 = buildBalancedBST(tmp, count);
+                    printf("Altura (balanceado desde el centro): %d\n", heightBST(t3));
+                    freeBST(t3);
                     freeBST(t1); freeBST(t2); free(tmp);
                     break;
             }

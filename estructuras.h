@@ -51,6 +51,7 @@ int      heightBST(const BSTNode *root);
 BSTNode* buildBalancedBST(const Record *sorted, int n);
 void     freeBST(BSTNode *root);
 void inOrderLimited(const BSTNode *root, int *left);
+void     printTreeBST(const BSTNode *root, int depth);
 
 typedef enum{
     SORT_NONE = 0,
