@@ -717,6 +717,17 @@ void inOrder(const BSTNode *root)
     }
 }
 
+// In-order con limite: imprime a lo mas *left claves para los archivos mas largos
+void inOrderLimited(const BSTNode *root, int *left) {
+    if (root == NULL || *left <= 0) return;
+    inOrderLimited(root->left, left);
+    if (*left > 0) {
+        printf("  valor=%d  frecuencia=%d\n", root->data, root->freq);
+        (*left)--;
+    }
+    inOrderLimited(root->right, left);
+}
+
 // preorder
 void preOrder(const BSTNode *root)
 {
