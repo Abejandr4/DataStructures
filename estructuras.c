@@ -776,3 +776,324 @@ void freeBST(BSTNode *root){
     while (p != NULL) { IDNode *nx = p->next; free(p); p = nx; }
     free(root);
 }
+
+//graph
+
+Graph* createGraph(const Record *records, int n) {
+    if (n < 0) return NULL;
+    Graph *g = (Graph*)malloc(sizeof(Graph));
+    if (!g) return NULL;
+    size_t sz = (n > 0) ? (size_t)n : 1;
+    g->head = (AdjNode**)calloc(sz, sizeof(AdjNode*));
+    g->tail = (AdjNode**)calloc(sz, sizeof(AdjNode*));
+    if (!g->head || !g->tail) { free(g->head); free(g->tail); free(g); return NULL; }
+    g->V = n;
+    g->rec = records;
+    g->edges = 0;
+    return g;
+}
+
+static int appendAdj(Graph *g, int u, int v) {
+    AdjNode *x = (AdjNode*)malloc(sizeof(AdjNode));
+    if (!x) return 0;
+    x->vertex = v;
+    x->next = NULL;
+    if (g->tail[u]) g->tail[u]->next = x;
+    else g->head[u] = x;
+    g->tail[u] = x;
+    return 1;
+}
+
+int addEdgeGraph(Graph *g, int u, int v) {
+    if (!g || u < 0 || v < 0 || u >= g->V || v >= g->V) return 0;
+    if (!appendAdj(g, u, v)) return 0;
+    if (!appendAdj(g, v, u)) return 0;
+    g->edges++;
+    return 1;
+}
+
+Graph* buildGraphFromRecords(const Record *records, int n) {
+    Graph *g = createGraph(records, n);
+    if (!g) return NULL;
+    for (int i = 0; i < n; i++) {
+        for (int d = 1; d <= 2; d++) {
+            int j = i + d;
+            if (j >= n) break;
+            long long diff = (long long)records[i].value - (long long)records[j].value;
+            if (diff < 0) diff = -diff;
+            if (diff <= 10) {
+                if (!addEdgeGraph(g, i, j)) { freeGraph(g); return NULL; }
+            }
+        }
+    }
+    return g;
+}
+
+void freeGraph(Graph *g) {
+    if (!g) return;
+    for (int i = 0; i < g->V; i++) {
+        AdjNode *p = g->head[i];
+        while (p) { AdjNode *nx = p->next; free(p); p = nx; }
+    }
+    free(g->head);
+    free(g->tail);
+    free(g);
+}
+
+void printAdjacencyLists(const Graph *g, int max_show) {
+    if (!g || g->V == 0) { printf("[Grafo vacio]\n"); return; }
+    int limit = g->V < max_show ? g->V : max_show;
+    for (int i = 0; i < limit; i++) {
+        printf("  %d (%d):", i, g->rec[i].value);
+        if (!g->head[i]) printf(" (sin vecinos)");
+        for (AdjNode *p = g->head[i]; p; p = p->next) printf(" %d", p->vertex);
+        printf("\n");
+    }
+    if (g->V > limit) printf("  ... (%d vertices mas; total=%d)\n", g->V - limit, g->V);
+}
+
+void printGraphSummary(const Graph *g) {
+    if (!g) return;
+    printf("  Vertices: %d | Aristas: %ld\n", g->V, g->edges);
+}
+
+/* ---------- int queue ---------- */
+
+int enqueueInt(IntNode **front, IntNode **rear, int v) {
+    IntNode *x = (IntNode*)malloc(sizeof(IntNode));
+    if (!x) return 0;
+    x->v = v;
+    x->next = NULL;
+    if (*rear) (*rear)->next = x;
+    else *front = x;
+    *rear = x;
+    return 1;
+}
+
+int dequeueInt(IntNode **front, IntNode **rear, int *v) {
+    if (!*front) return 0;
+    IntNode *x = *front;
+    *v = x->v;
+    *front = x->next;
+    if (!*front) *rear = NULL;
+    free(x);
+    return 1;
+}
+
+void freeIntQueue(IntNode *front) {
+    while (front) { IntNode *nx = front->next; free(front); front = nx; }
+}
+
+//breadth first
+
+int bfsGraph(const Graph *g, int source, int *pred, int *dist, int verbose) {
+    if (!g || source < 0 || source >= g->V) return -1;
+    for (int i = 0; i < g->V; i++) { pred[i] = -1; dist[i] = -1; }
+
+    IntNode *front = NULL, *rear = NULL;
+    int reached = 0, u;
+
+    dist[source] = 0;
+    if (!enqueueInt(&front, &rear, source)) return -1;
+    reached = 1;
+    if (verbose) printf("  Fuente %d descubierta (dist=0)\n", source);
+
+    while (dequeueInt(&front, &rear, &u)) {
+        if (verbose) printf("  Dequeue: %d\n", u);
+        for (AdjNode *p = g->head[u]; p; p = p->next) {
+            int v = p->vertex;
+            if (dist[v] == -1) {
+                dist[v] = dist[u] + 1;
+                pred[v] = u;
+                reached++;
+                if (verbose) printf("    Nuevo: %d (pred=%d, dist=%d)\n", v, u, dist[v]);
+                if (!enqueueInt(&front, &rear, v)) { freeIntQueue(front); return -1; }
+            }
+        }
+    }
+    return reached;
+}
+
+/* path_out must have g->V entries. Returns number of vertices, 0 if unreachable. */
+int reconstructPath(const int *pred, int source, int target, int *path_out) {
+    if (target == source) { path_out[0] = source; return 1; }
+    if (pred[target] == -1) return 0;
+    int len = 0;
+    for (int v = target; v != -1; v = pred[v]) path_out[len++] = v;
+    for (int i = 0, j = len - 1; i < j; i++, j--) {
+        int t = path_out[i]; path_out[i] = path_out[j]; path_out[j] = t;
+    }
+    return len;
+}
+
+void printPath(const Graph *g, const int *path, int len) {
+    (void)g;
+    if (len == 0) { printf("  Ruta: INALCANZABLE\n"); return; }
+    printf("  Ruta:");
+    int limit = len < 20 ? len : 20;
+    for (int i = 0; i < limit; i++) printf("%s%d", i ? " -> " : " ", path[i]);
+    if (len > limit) printf(" -> ... -> %d", path[len - 1]);
+    printf("\n  Aristas: %d\n", len - 1);
+}
+
+void traceBFS(const Graph *g, int source, int target) {
+    if (!g || source < 0 || target < 0 || source >= g->V || target >= g->V) {
+        printf("  IDs invalidos.\n");
+        return;
+    }
+    int *pred = (int*)malloc((size_t)g->V * sizeof(int));
+    int *dist = (int*)malloc((size_t)g->V * sizeof(int));
+    int *path = (int*)malloc((size_t)g->V * sizeof(int));
+    if (!pred || !dist || !path) { printf("  Sin memoria.\n"); free(pred); free(dist); free(path); return; }
+
+    printf("\n  BFS de %d a %d:\n", source, target);
+    int reached = bfsGraph(g, source, pred, dist, 1);
+    if (reached < 0) printf("  Error en BFS.\n");
+    else {
+        printf("  Alcanzables desde %d: %d\n", source, reached);
+        int len = reconstructPath(pred, source, target, path);
+        printPath(g, path, len);
+    }
+    free(pred); free(dist); free(path);
+}
+
+//dfs 
+int dfsGraph(const Graph *g, int source, int *order, int *visited) {
+    if (!g || source < 0 || source >= g->V) return -1;
+    int *stack = (int*)malloc((size_t)g->V * sizeof(int));
+    AdjNode **cur = (AdjNode**)malloc((size_t)g->V * sizeof(AdjNode*));
+    if (!stack || !cur) { free(stack); free(cur); return -1; }
+
+    for (int i = 0; i < g->V; i++) { visited[i] = 0; cur[i] = g->head[i]; }
+
+    int sp = 0, count = 0;
+    visited[source] = 1;
+    order[count++] = source;
+    stack[sp++] = source;
+
+    while (sp > 0) {
+        int u = stack[sp - 1];
+        AdjNode *e = cur[u];
+        if (!e) { sp--; continue; }
+        cur[u] = e->next;
+        int v = e->vertex;
+        if (!visited[v]) {
+            visited[v] = 1;
+            order[count++] = v;
+            stack[sp++] = v;
+        }
+    }
+    free(stack);
+    free(cur);
+    return count;
+}
+
+/*
+void dfsRecursive(const Graph *g, int u, int *visited, int *order, int *count) {
+    visited[u] = 1;
+    order[(*count)++] = u;
+    for (AdjNode *p = g->head[u]; p; p = p->next)
+        if (!visited[p->vertex]) dfsRecursive(g, p->vertex, visited, order, count);
+}
+
+void printDFSOrder(const int *order, int count, int max_show) {
+    int limit = count < max_show ? count : max_show;
+    printf("  Orden DFS:");
+    for (int i = 0; i < limit; i++) printf(" %d", order[i]);
+    if (count > limit) printf(" ... (+%d)", count - limit);
+    printf("\n");
+} */
+
+//leer target (checar si funciona)
+
+int readSourceTarget(int V, int *src, int *dst) {
+    printf("ID origen (0..%d): ", V - 1);
+    if (scanf("%d", src) != 1) { while (getchar() != '\n') {} return 0; }
+    printf("ID destino (0..%d): ", V - 1);
+    if (scanf("%d", dst) != 1) { while (getchar() != '\n') {} return 0; }
+    if (*src < 0 || *src >= V || *dst < 0 || *dst >= V) {
+        printf("ID fuera de rango.\n");
+        return 0;
+    }
+    return 1;
+}
+
+void graphMenuOption(const Record *master, int count) {
+    if (count <= 0) { printf("Arreglo vacio: no hay grafo.\n"); return; }
+
+    Graph *g = buildGraphFromRecords(master, count);
+    if (!g) { printf("Sin memoria para el grafo.\n"); return; }
+
+    printGraphSummary(g);
+    printf("Listas de adyacencia (ID (lectura): vecinos):\n");
+    printAdjacencyLists(g, 20);
+
+    int src, dst;
+    if (readSourceTarget(count, &src, &dst)) {
+        int *pred  = (int*)malloc((size_t)count * sizeof(int));
+        int *dist  = (int*)malloc((size_t)count * sizeof(int));
+        int *path  = (int*)malloc((size_t)count * sizeof(int));
+        int *order = (int*)malloc((size_t)count * sizeof(int));
+        int *vis   = (int*)malloc((size_t)count * sizeof(int));
+
+        if (pred && dist && path && order && vis) {
+            int verbose = (count <= 20);
+            printf("\n--- BFS desde %d ---\n", src);
+            int reached = bfsGraph(g, src, pred, dist, verbose);
+            if (reached >= 0) {
+                printf("  Alcanzables: %d de %d\n", reached, count);
+                int len = reconstructPath(pred, src, dst, path);
+                printPath(g, path, len);
+            } else printf("  Error en BFS.\n");
+
+            printf("\n--- DFS desde %d ---\n", src);
+            int vc = dfsGraph(g, src, order, vis);
+            if (vc >= 0) {
+                printf("  Alcanzables: %d de %d\n", vc, count);
+                printDFSOrder(order, vc, 20);
+
+                if (count <= 5000) {          /* check iterative == recursive */
+                    int *order2 = (int*)malloc((size_t)count * sizeof(int));
+                    if (order2) {
+                        for (int i = 0; i < count; i++) vis[i] = 0;
+                        int c2 = 0;
+                        dfsRecursive(g, src, vis, order2, &c2);
+                        int same = (c2 == vc);
+                        for (int i = 0; same && i < vc; i++) if (order[i] != order2[i]) same = 0;
+                        printf("  Orden iterativo == recursivo?: %s\n", same ? "SI" : "NO");
+                        free(order2);
+                    }
+                }
+            } else printf("  Error en DFS.\n");
+        } else printf("Sin memoria.\n");
+
+        free(pred); free(dist); free(path); free(order); free(vis);
+    }
+    freeGraph(g);
+    printf("\nMemoria del grafo liberada.\n");
+}
+
+void graphBenchmarkReport(const Record *master, int count) {
+    if (count <= 0) { printf("Arreglo vacio.\n"); return; }
+    Graph *g = buildGraphFromRecords(master, count);
+    if (!g) { printf("Sin memoria.\n"); return; }
+
+    int *pred  = (int*)malloc((size_t)count * sizeof(int));
+    int *dist  = (int*)malloc((size_t)count * sizeof(int));
+    int *order = (int*)malloc((size_t)count * sizeof(int));
+    int *vis   = (int*)malloc((size_t)count * sizeof(int));
+
+    if (pred && dist && order && vis) {
+        int bfs_reach = bfsGraph(g, 0, pred, dist, 0);
+        int dfs_reach = dfsGraph(g, 0, order, vis);
+        printf("\n--- Reporte de grafo (fuente 0) ---\n");
+        printf("  Vertices: %d | Aristas: %ld\n", g->V, g->edges);
+        printf("  Alcanzables BFS: %d | Alcanzables DFS: %d\n", bfs_reach, dfs_reach);
+        printDFSOrder(order, dfs_reach, 15);
+        printf("  Vista previa de adyacencia:\n");
+        printAdjacencyLists(g, 5);
+    } else printf("Sin memoria.\n");
+
+    free(pred); free(dist); free(order); free(vis);
+    freeGraph(g);
+}
