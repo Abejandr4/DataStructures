@@ -914,7 +914,6 @@ int bfsGraph(const Graph *g, int source, int *pred, int *dist, int verbose) {
     return reached;
 }
 
-/* path_out must have g->V entries. Returns number of vertices, 0 if unreachable. */
 int reconstructPath(const int *pred, int source, int target, int *path_out) {
     if (target == source) { path_out[0] = source; return 1; }
     if (pred[target] == -1) return 0;
@@ -988,7 +987,7 @@ int dfsGraph(const Graph *g, int source, int *order, int *visited) {
     return count;
 }
 
-/*
+
 void dfsRecursive(const Graph *g, int u, int *visited, int *order, int *count) {
     visited[u] = 1;
     order[(*count)++] = u;
@@ -1002,9 +1001,7 @@ void printDFSOrder(const int *order, int count, int max_show) {
     for (int i = 0; i < limit; i++) printf(" %d", order[i]);
     if (count > limit) printf(" ... (+%d)", count - limit);
     printf("\n");
-} */
-
-//leer target (checar si funciona)
+}
 
 int readSourceTarget(int V, int *src, int *dst) {
     printf("ID origen (0..%d): ", V - 1);
