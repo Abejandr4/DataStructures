@@ -120,4 +120,44 @@ void traverse_double_backward(DoubleNode* head, int limit);
 DoubleNode* remove_interior_double(DoubleNode* head, int target_id);
 void free_double_list(DoubleNode* head);
 
+// Codigo para graphs
+
+typedef struct AdjNode {
+    int vertex;
+    struct AdjNode *next;
+} AdjNode;
+
+typedef struct Graph {
+    int V;
+    AdjNode **head;
+    AdjNode **tail;
+    const Record *rec;
+    long edges;
+} Graph;
+
+typedef struct IntNode {
+    int v;
+    struct IntNode *next;
+} IntNode;
+
+Graph* createGraph(const Record *records, int n);
+int    addEdgeGraph(Graph *g, int u, int v);
+Graph* buildGraphFromRecords(const Record *records, int n);
+void   freeGraph(Graph *g);
+void   printAdjacencyLists(const Graph *g, int max_show);
+void   printGraphSummary(const Graph *g);
+int    enqueueInt(IntNode **front, IntNode **rear, int v);
+int    dequeueInt(IntNode **front, IntNode **rear, int *v);
+void   freeIntQueue(IntNode *front);
+int    bfsGraph(const Graph *g, int source, int *pred, int *dist, int verbose);
+int    reconstructPath(const int *pred, int source, int target, int *path_out);
+void   printPath(const Graph *g, const int *path, int len);
+void   traceBFS(const Graph *g, int source, int target);
+int    dfsGraph(const Graph *g, int source, int *order, int *visited);
+void   dfsRecursive(const Graph *g, int u, int *visited, int *order, int *count);
+void   printDFSOrder(const int *order, int count, int max_show);
+int    readSourceTarget(int V, int *src, int *dst);
+void   graphMenuOption(const Record *master, int count);
+void   graphBenchmarkReport(const Record *master, int count);
+
 #endif
